@@ -13,6 +13,21 @@ on the built-in shapes demo for about 20 minutes on a laptop CPU:
 
 ![50 circles, 50 squares and 50 triangles drawn by Ultron](docs/demo_shapes.png)
 
+## Desktop app (Windows .exe)
+
+Prefer clicking to typing commands? `Ultron.exe` is a desktop app: type a request like
+"Generate me 20 star pictures" (or click a subject), press **Generate**, and the pictures appear in the window.
+They're also saved to `Pictures\Ultron\`. Click any picture to save it somewhere else.
+
+- **Download it:** open the latest run of the **Build Windows app** workflow in this repo's Actions tab
+  and download the `Ultron-windows` artifact. It's a single file that needs no Python and no GPU.
+- **What it can draw:** the bundled model (`app/ultron.onnx`) was trained for 80 epochs on the built-in
+  shapes dataset: circle, square, triangle, star, heart and diamond.
+- **Use your own model:** train with `train.py`, then run
+  `python export_onnx.py --checkpoint checkpoints/ultron.pt --out app/ultron.onnx`.
+  Either commit it (the workflow rebuilds the .exe) or put that `ultron.onnx` next to `Ultron.exe`, which loads it instead.
+- **Run it without building:** `pip install -r app/requirements.txt && python app/ultron_app.py` (works on Mac and Linux too).
+
 ## How it works
 
 Ultron is a **diffusion model**, the same kind of neural network that Stable Diffusion and DALL·E use.
@@ -54,7 +69,8 @@ python generate.py "Generate me 50 dragon pictures"
 Other things you can try:
 
 - **A quick test with no images:** `python make_demo_data.py && python train.py --data data/shapes --epochs 30`,
-  then `python generate.py "generate me 50 circle pictures"`.
+  then `python generate.py "generate me 50 circle pictures"`. The demo has six shapes:
+  circle, square, triangle, star, heart and diamond.
 - **A real dataset:** `python train.py --cifar10` downloads 60k photos of 10 subjects
   (airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck).
 - **Bigger, sharper images:** `--image-size 64 --channels 128`. This is slower but looks better.

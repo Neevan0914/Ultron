@@ -1,0 +1,62 @@
+name: Build Windows app
+
+# Builds Ultron.exe (the desktop image generator in app/) on a real Windows machine,
+# runs its self-test, and uploads it as a downloadable artifact.
+on:
+  push:
+    paths: ["app/**", "ultron/prompt.py", ".github/workflows/build-exe.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Check for a trained model
+        id: model
+        shell: bash
+        run: |
+          if [ -f app/ultron.onnx ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No app/ultron.onnx yet (run export_onnx.py), skipping the build."; echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-python@v5
+        if: steps.model.outputs.present == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        if: steps.model.outputs.present == 'true'
+        run: pip install -r app/requirements.txt pyinstaller
+
+      - name: Build Ultron.exe
+        if: steps.model.outputs.present == 'true'
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name Ultron
+          --paths . --add-data "app/ultron.onnx;." --icon app/ultron.ico
+          app/ultron_app.py
+
+      - name: Self-test the .exe (generate every subject, open the window)
+        if: steps.model.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/Ultron.exe -ArgumentList "--selftest","selftest" -Wait -PassThru
+          Get-Content selftest/selftest.log
+          if ($p.ExitCode -ne 0) { exit 1 }
+          "Images made: " + (Get-ChildItem selftest/*.png).Count
+          "Ultron.exe size: {0:N1} MB" -f ((Get-Item dist/Ultron.exe).Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        if: steps.model.outputs.present == 'true'
+        with:
+          name: Ultron-windows
+          path: dist/Ultron.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: steps.model.outputs.present == 'true'
+        with:
+          name: selftest-images
+          path: selftest/
